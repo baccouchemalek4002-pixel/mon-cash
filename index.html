@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Mon Cash Étudiant</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--text:#0f172a;--muted:#64748b;--primary:#0f172a;--accent:#2563eb;--green:#059669;--red:#dc2626;--border:#e2e8f0}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);padding:14px;max-width:520px;margin-inline:auto;padding-bottom:40px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:.8rem;color:var(--muted)}
+.link-btn{background:none;border:none;color:var(--accent);font-weight:600;cursor:pointer;padding:0;font-size:.82rem}
+.hero{text-align:center;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff}
+.hero-label{font-size:.78rem;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.hero-val{font-size:2.6rem;font-weight:800;margin:6px 0 2px}
+.hero-sub{font-size:.84rem;color:#cbd5e1}
+.btn-count{margin-top:12px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22);padding:8px 14px;border-radius:99px;font-size:.82rem;font-weight:600;cursor:pointer}
+.hero-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+.hero-grid span{display:block;font-size:.72rem;color:#94a3b8}.hero-grid strong{display:block;font-size:.95rem;margin-top:2px}
+.tabs{display:grid;background:#e2e8f0;border-radius:12px;padding:3px;margin-bottom:12px;grid-auto-flow:column;grid-auto-columns:1fr}
+.tab{padding:8px 4px;border:none;background:transparent;border-radius:9px;font-size:.82rem;font-weight:600;color:var(--muted);cursor:pointer}
+.tab.active{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.kpi-box{background:#f8fafc;padding:10px 6px;border-radius:10px}
+.kpi-box span{display:block;font-size:.72rem;color:var(--muted)}.kpi-box strong{display:block;font-size:.95rem;margin-top:3px}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.nav button{border:1px solid var(--border);background:#f8fafc;border-radius:10px;width:36px;height:34px;font-size:1.1rem;cursor:pointer}
+.nav button:disabled{opacity:.35}.nav strong{font-size:.9rem;text-align:center}
+.chart-box{display:flex;align-items:flex-end;justify-content:space-between;height:130px;padding-top:18px;gap:6px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.bar-pair{display:flex;align-items:flex-end;gap:2px;height:95px;width:100%;justify-content:center}
+.bar{width:42%;max-width:13px;border-radius:4px 4px 0 0;min-height:2px}
+.bar-lbl{font-size:.72rem;font-weight:600;color:var(--muted);margin-top:5px}
+.legend{display:flex;gap:14px;justify-content:center;font-size:.75rem;color:var(--muted);margin-bottom:8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.cat-row{margin-bottom:9px}.cat-head{display:flex;justify-content:space-between;font-size:.83rem;margin-bottom:3px}
+.progress-wrap{background:#e2e8f0;height:7px;border-radius:99px;overflow:hidden}.progress-fill{height:100%;background:var(--accent)}
+.type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.type-btn{padding:11px;border:2px solid var(--border);background:#f8fafc;border-radius:12px;font-weight:700;cursor:pointer;font-size:.92rem;color:var(--muted)}
+.type-btn.active-dep{border-color:var(--red);background:#fef2f2;color:var(--red)}
+.type-btn.active-rev{border-color:var(--green);background:#ecfdf5;color:var(--green)}
+.amount-input{width:100%;font-size:1.8rem;font-weight:800;text-align:center;padding:10px;border:2px solid var(--border);border-radius:12px;outline:none;margin-bottom:10px}
+.amount-input:focus{border-color:var(--accent)}
+.quick-pills{display:flex;gap:6px;margin-bottom:10px;justify-content:center}
+.pill{padding:5px 12px;border-radius:99px;border:1px solid var(--border);background:#f8fafc;font-size:.82rem;font-weight:600;cursor:pointer}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.cat-btn{padding:9px 4px;border:1px solid var(--border);background:#f8fafc;border-radius:9px;font-size:.8rem;font-weight:600;cursor:pointer;color:var(--text)}
+.cat-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.row{display:flex;gap:8px;margin-bottom:10px}
+input[type=text],input[type=date],input[type=password],input[type=number],select{padding:10px;border:1px solid var(--border);border-radius:10px;font-size:.9rem;background:#fff}
+.row input[type=text]{width:100%}
+.btn-main{width:100%;padding:13px;background:var(--primary);color:#fff;border:none;border-radius:12px;font-size:.98rem;font-weight:700;cursor:pointer}
+.btn-main:disabled{opacity:.5}
+.btn-secondary{width:100%;padding:11px;background:#e2e8f0;color:var(--text);border:none;border-radius:12px;font-weight:600;cursor:pointer;margin-top:8px}
+.tx-wrap{border-bottom:1px solid var(--border);padding:9px 0}.tx-wrap:last-child{border-bottom:none}
+.tx{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tx-left{min-width:0}.tx-title-row{display:flex;align-items:center;gap:6px}
+.note-badge{font-size:.72rem;background:#eff6ff;color:var(--accent);border:1px solid #bfdbfe;padding:1px 6px;border-radius:99px;cursor:pointer}
+.amount-clickable{cursor:pointer;border-bottom:1.5px dashed currentColor}
+.tx-note-box{margin-top:8px;padding:9px 11px;background:#f8fafc;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;font-size:.84rem;color:#334155;overflow-wrap:anywhere;white-space:pre-wrap}
+.ic{background:none;border:none;color:#94a3b8;font-size:1.05rem;cursor:pointer;padding:2px 5px}
+.solde-btn{background:#ecfdf5;color:var(--green);border:1px solid #a7f3d0;border-radius:99px;padding:5px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;z-index:100;padding:12px}
+.modal-sheet{background:#fff;width:100%;max-width:500px;border-radius:20px;padding:18px;max-height:90vh;overflow-y:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.denom-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.denom-item{display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:6px 8px}
+.denom-label{font-weight:700;font-size:.85rem;min-width:52px}.denom-ctrl{display:flex;align-items:center;gap:4px}
+.denom-btn{width:26px;height:26px;border-radius:7px;border:1px solid var(--border);background:#fff;font-weight:700;cursor:pointer;padding:0}
+.denom-qty{width:34px;text-align:center;padding:4px 2px!important;font-weight:700;font-size:.85rem!important}
+.count-summary{background:#f8fafc;border-radius:12px;padding:12px;margin-bottom:12px}
+.count-line{display:flex;justify-content:space-between;font-size:.88rem;margin-bottom:6px}
+.count-line:last-child{margin:0;padding-top:6px;border-top:1px solid var(--border);font-weight:700}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="login-view" class="card" style="margin-top:60px;text-align:center">
+  <h2 style="margin:0 0 6px">Mon Cash Étudiant</h2>
+  <p style="color:var(--muted);font-size:.88rem;margin-bottom:14px">Code d'accès personnel</p>
+  <input type="password" id="pin-input" inputmode="numeric" placeholder="••••" style="width:100%;text-align:center;font-size:1.3rem;margin-bottom:12px" />
+  <button class="btn-main" onclick="unlock()">Ouvrir</button>
+</div>
+
+<div id="app-view" class="hidden">
+  <div class="top-bar">
+    <span id="sync-status">À jour</span>
+    <button class="link-btn" onclick="editReserve()">Réserve secours : <span id="reserve-lbl">0</span></button>
+  </div>
+
+  <div class="card hero">
+    <div class="hero-label">Disponible en poche</div>
+    <div class="hero-val" id="wallet-avail">0.00 DT</div>
+    <div class="hero-sub" id="autonomy-txt"></div>
+    <button class="btn-count" onclick="openCashCounter()">🧮 Compter mon cash</button>
+    <div class="hero-grid">
+      <div><span>Solde total</span><strong id="wallet-total">0 DT</strong></div>
+      <div><span>Reçu aujourd'hui</span><strong id="today-in" style="color:#34d399">+0</strong></div>
+      <div><span>Sorti aujourd'hui</span><strong id="today-out" style="color:#f87171">-0</strong></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchMain('mov',this)">Mouvements</button>
+    <button class="tab" onclick="switchMain('debts',this)">Prêts &amp; dettes <span id="debt-count"></span></button>
+  </div>
+
+  <!-- ===== MOUVEMENTS ===== -->
+  <div id="main-mov">
+    <div class="card">
+      <div class="type-toggle">
+        <button id="btn-dep" class="type-btn active-dep" onclick="setType('depense')">- Dépensé</button>
+        <button id="btn-rev" class="type-btn" onclick="setType('revenu')">+ Reçu</button>
+      </div>
+      <input type="number" id="amount" class="amount-input" inputmode="decimal" placeholder="0.00" step="0.5" />
+      <div class="quick-pills">
+        <button class="pill" onclick="addQuick(2)">+2</button><button class="pill" onclick="addQuick(5)">+5</button>
+        <button class="pill" onclick="addQuick(10)">+10</button><button class="pill" onclick="addQuick(20)">+20</button>
+      </div>
+      <div class="cats" id="cats"></div>
+      <div class="row">
+        <input type="text" id="note" placeholder="Note (optionnel)" />
+        <input type="date" id="date" style="width:140px;flex-shrink:0" />
+      </div>
+      <button class="btn-main" id="save-btn" onclick="addTx()">Valider</button>
+    </div>
+
+    <div class="tabs" style="grid-template-columns:repeat(4,1fr)">
+      <button class="tab active" onclick="switchView('day',this)">Jour</button>
+      <button class="tab" onclick="switchView('week',this)">Semaine</button>
+      <button class="tab" onclick="switchView('month',this)">Mois</button>
+      <button class="tab" onclick="switchView('year',this)">Année</button>
+    </div>
+
+    <div class="card">
+      <div class="nav">
+        <button id="nav-prev" onclick="shift(-1)">‹</button>
+        <strong id="nav-label"></strong>
+        <button id="nav-next" onclick="shift(1)">›</button>
+      </div>
+      <div id="chart-wrap" class="hidden">
+        <div class="legend"><span><i class="dot" style="background:var(--green)"></i>Reçu</span><span><i class="dot" style="background:var(--red)"></i>Dépensé</span></div>
+        <div class="chart-box" id="chart"></div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box"><span id="k1-l"></span><strong id="k1" style="color:var(--green)">0</strong></div>
+        <div class="kpi-box"><span id="k2-l"></span><strong id="k2" style="color:var(--red)">0</strong></div>
+        <div class="kpi-box"><span id="k3-l"></span><strong id="k3">0</strong></div>
+      </div>
+      <p id="view-note" style="font-size:.82rem;color:var(--muted);margin:12px 0 0;text-align:center"></p>
+      <div id="month-cats" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <strong style="font-size:.92rem">Derniers mouvements</strong>
+        <button class="link-btn" onclick="loadData()">Actualiser</button>
+      </div>
+      <div id="tx-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== PRÊTS & DETTES ===== -->
+  <div id="main-debts" class="hidden">
+    <div class="card">
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr">
+        <div class="kpi-box"><span>On me doit</span><strong id="owed-me" style="color:var(--green)">0</strong></div>
+        <div class="kpi-box"><span>Je dois</span><strong id="owed-by" style="color:var(--red)">0</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="type-toggle">
+        <button id="d-btn-lend" class="type-btn active-rev" onclick="setDebtKind('Prêt')">On me doit</button>
+        <button id="d-btn-borrow" class="type-btn" onclick="setDebtKind('Emprunt')">Je dois</button>
+      </div>
+      <div class="row"><input type="text" id="d-name" placeholder="Nom de l'ami(e)" /><input type="number" id="d-amount" inputmode="decimal" step="0.5" placeholder="Montant" style="width:110px;flex-shrink:0" /></div>
+      <div class="row"><input type="text" id="d-note" placeholder="Pourquoi ? (taxi, café…)" /></div>
+      <p id="d-hint" style="font-size:.78rem;color:var(--muted);margin:0 0 10px"></p>
+      <button class="btn-main" onclick="addDebt()">Enregistrer</button>
+    </div>
+    <div class="card"><div id="debt-list"></div></div>
+  </div>
+</div>
+
+<!-- MODAL COMPTEUR -->
+<div id="cash-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeCashCounter()">
+  <div class="modal-sheet">
+    <div class="modal-head"><strong>Compter mon cash en poche</strong><button class="link-btn" onclick="resetCashCounter()">Tout à zéro</button></div>
+    <div class="denom-grid" id="denom-grid"></div>
+    <div class="row" style="align-items:center"><span style="font-size:.84rem;color:var(--muted);white-space:nowrap">Autre / Compte :</span>
+      <input type="number" id="extra-cash" inputmode="decimal" step="0.05" placeholder="0.00 DT" oninput="updateCashCount()" style="width:100%" /></div>
+    <div class="count-summary">
+      <div class="count-line"><span>Total compté en poche</span><strong id="cnt-real" style="color:var(--accent)">0.00 DT</strong></div>
+      <div class="count-line"><span>Solde dans l'application</span><span id="cnt-app">0.00 DT</span></div>
+      <div class="count-line"><span>Écart constaté</span><span id="cnt-diff">0.00 DT</span></div>
+    </div>
+    <button class="btn-main" id="adjust-btn" onclick="applyCashAdjustment()">Ajuster mon solde</button>
+    <button class="btn-secondary" onclick="closeCashCounter()">Fermer</button>
+  </div>
+</div>
+
+<!-- MODAL MODIFIER -->
+<div id="edit-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeEdit()">
+  <div class="modal-sheet">
+    <div class="modal-head"><strong>Modifier le mouvement</strong><span id="e-type" style="font-size:.8rem;font-weight:700"></span></div>
+    <input type="number" id="e-amount" class="amount-input" inputmode="decimal" step="0.05" />
+    <div class="row"><select id="e-cat" style="width:100%"></select></div>
+    <div class="row"><input type="text" id="e-note" placeholder="Note" /><input type="date" id="e-date" style="width:140px;flex-shrink:0" /></div>
+    <button class="btn-main" onclick="saveEdit()">Enregistrer</button>
+    <button class="btn-secondary" onclick="closeEdit()">Annuler</button>
+  </div>
+</div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbyqiXw7ib9eM6bM0c93yk2g2wSyUOxC2WK6l-i5Pgcvy44-rP3jcnpWToc5OZawoZY71g/exec";
+const DEVISE = "DT";
+const DENOMS = [["50 DT",50],["20 DT",20],["10 DT",10],["5 DT",5],["2 DT",2],["1 DT",1],["500 m",.5],["200 m",.2],["100 m",.1],["50 m",.05]].map(([label,val])=>({label,val}));
+const CATS = {
+  depense:["Repas / Café","Transport","Fac / Cours","Courses","Sortie / Amis","Autre"],
+  revenu:["Parents / Famille","Petit boulot","Bourse","Remboursement","Cadeau","Autre entrée"]
+};
+/* Prêts/dettes : "Prêt|Nom" et "Emprunt|Nom" ne touchent JAMAIS le solde (quel que soit leur type).
+   Seul le remboursement "Remboursé|Nom|idOrigine" fait bouger l'argent de poche.
+   Rien de tout ça ne compte dans les statistiques de dépenses. */
+const isTr = t => /^(Prêt|Emprunt|Remboursé)\|/.test(t.categorie);
+const isDebt = t => /^(Prêt|Emprunt)\|/.test(t.categorie);
+const catLabel = c => { const p = String(c).split("|");
+  return p[0]==="Prêt" ? `Prêt à ${p[1]}` : p[0]==="Emprunt" ? `Emprunt à ${p[1]}` : p[0]==="Remboursé" ? `Remboursement · ${p[1]}` : c; };
+
+let pin = localStorage.getItem("budget_pin") || "";
+let reserve = Number(localStorage.getItem("student_reserve")) || 0;
+let txType = "depense", selectedCat = CATS.depense[0], debtKind = "Prêt";
+let state = JSON.parse(localStorage.getItem("cash_cache") || '{"transactions":[]}');
+let queue = JSON.parse(localStorage.getItem("cash_queue") || "[]");
+let currentWalletTotal = 0, view = "day", off = {day:0,week:0,month:0,year:0}, editId = null, flushing = false;
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+const ymd = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc = s => String(s||"").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const uid = () => Date.now().toString() + Math.floor(Math.random()*90+10);
+const dOf = t => String(t.date).slice(0,10);
+
+$("date").value = ymd();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+addEventListener("online", flush);
+setInterval(flush, 30000);
+renderCats(); setDebtKind("Prêt"); initCashCounterGrid();
+if (pin) { $("pin-input").value = pin; unlock(); }
+
+/* ---------- FILE D'ATTENTE HORS-LIGNE ---------- */
+function saveLocal() {
+  localStorage.setItem("cash_queue", JSON.stringify(queue));
+  localStorage.setItem("cash_cache", JSON.stringify(state));
+  syncLabel();
+}
+function syncLabel(extra) {
+  $("sync-status").textContent = extra || (queue.length ? `⏳ ${queue.length} en attente d'envoi` : "À jour • " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
+}
+function applyOp(op) {   // applique une opération au state local
+  const L = state.transactions;
+  if (op.action === "delete") state.transactions = L.filter(t => String(t.id) !== String(op.id));
+  else if (op.action === "add" && !L.some(t => String(t.id) === String(op.id))) {
+    const { action, pin:_p, ...tx } = op; L.unshift(tx);
+  }
+}
+function send(...ops) { ops.forEach(op => { applyOp(op); queue.push(op); }); saveLocal(); renderAll(); flush(); }
+async function flush() {
+  if (flushing || !queue.length || !pin) return;
+  flushing = true;
+  try {
+    while (queue.length) {
+      const res = await fetch(API_URL, { method:"POST", body: JSON.stringify({ ...queue[0], pin }) });
+      if (res.type !== "opaque" && !res.ok) throw new Error("http " + res.status);
+      queue.shift(); saveLocal();
+    }
+  } catch (e) { syncLabel(`📴 Hors-ligne • ${queue.length} en attente`); }
+  flushing = false;
+}
+
+/* ---------- DONNÉES ---------- */
+async function unlock() {
+  pin = $("pin-input").value.trim();
+  if (!pin) return;
+  const ok = await loadData();
+  if (ok) {
+    localStorage.setItem("budget_pin", pin);
+    $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden");
+  }
+}
+async function loadData() {
+  await flush();
+  try {
+    syncLabel("Synchronisation...");
+    const res = await fetch(`${API_URL}?pin=${encodeURIComponent(pin)}`);
+    const data = await res.json();
+    if (data.error) { alert(data.error); localStorage.removeItem("budget_pin"); return false; }
+    state = data;
+    queue.forEach(applyOp);          // rejoue ce qui n'est pas encore envoyé
+    saveLocal(); renderAll();
+    return true;
+  } catch (e) {
+    if (pin === localStorage.getItem("budget_pin") && state.transactions) {   // mode hors-ligne
+      renderAll(); syncLabel(`📴 Hors-ligne${queue.length ? " • " + queue.length + " en attente" : ""}`);
+      return true;
+    }
+    alert("Erreur de connexion au Google Sheet"); return false;
+  }
+}
+
+/* ---------- SAISIE ---------- */
+function renderCats() {
+  $("cats").innerHTML = CATS[txType].map((c,i) => `<button class="cat-btn${i===0?" active":""}" onclick="selectCat(this)">${c}</button>`).join("");
+  selectedCat = CATS[txType][0];
+}
+function setType(t) {
+  txType = t;
+  $("btn-dep").className = "type-btn" + (t==="depense" ? " active-dep" : "");
+  $("btn-rev").className = "type-btn" + (t==="revenu" ? " active-rev" : "");
+  renderCats();
+}
+function selectCat(b) { document.querySelectorAll("#cats .cat-btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); selectedCat = b.textContent; }
+function addQuick(v) { $("amount").value = (Number($("amount").value)||0) + v; }
+function addTx() {
+  const amount = parseFloat($("amount").value);
+  if (!amount || amount <= 0) return alert("Entrez un montant");
+  send({ action:"add", id:uid(), date:$("date").value || ymd(), type:txType, categorie:selectedCat, montant:amount, note:$("note").value.trim() });
+  $("amount").value = ""; $("note").value = "";
+}
+function delTx(id) {
+  if (!confirm("Supprimer ce mouvement ?")) return;
+  send({ action:"delete", id });
+}
+
+/* ---------- MODIFIER ---------- */
+function openEdit(id) {
+  const t = state.transactions.find(x => String(x.id) === String(id)); if (!t) return;
+  editId = id;
+  $("e-type").textContent = t.type === "revenu" ? "+ Reçu" : "- Dépensé";
+  $("e-type").style.color = t.type === "revenu" ? "var(--green)" : "var(--red)";
+  $("e-amount").value = t.montant; $("e-note").value = t.note || ""; $("e-date").value = dOf(t);
+  const list = (CATS[t.type] || CATS.depense).slice(); if (!list.includes(t.categorie)) list.unshift(t.categorie);
+  $("e-cat").innerHTML = list.map(c => `<option value="${esc(c)}"${c===t.categorie?" selected":""}>${esc(catLabel(c))}</option>`).join("");
+  $("edit-modal").classList.remove("hidden");
+}
+function closeEdit() { $("edit-modal").classList.add("hidden"); }
+function saveEdit() {
+  const t = state.transactions.find(x => String(x.id) === String(editId)); if (!t) return closeEdit();
+  const m = parseFloat($("e-amount").value);
+  if (!m || m <= 0) return alert("Montant invalide");
+  const nt = { action:"add", id:t.id, date:$("e-date").value || dOf(t), type:t.type, categorie:$("e-cat").value, montant:m, note:$("e-note").value.trim() };
+  send({ action:"delete", id:t.id }, nt);   // suppression + recréation avec le même identifiant
+  closeEdit();
+}
+
+/* ---------- PRÊTS & DETTES ---------- */
+function setDebtKind(k) {
+  debtKind = k;
+  $("d-btn-lend").className = "type-btn" + (k==="Prêt" ? " active-rev" : "");
+  $("d-btn-borrow").className = "type-btn" + (k==="Emprunt" ? " active-dep" : "");
+  $("d-hint").textContent = k==="Prêt" ? "Rien ne bouge dans votre poche maintenant ; l'argent entre quand vous cliquez sur Solder." : "Rien ne bouge dans votre poche maintenant ; l'argent sort quand vous cliquez sur Solder.";
+}
+function addDebt() {
+  const name = $("d-name").value.trim().replace(/\|/g,"/"), m = parseFloat($("d-amount").value);
+  if (!name || !m || m <= 0) return alert("Nom et montant requis");
+  send({ action:"add", id:uid(), date:ymd(), type: debtKind==="Prêt" ? "pret" : "dette", categorie:`${debtKind}|${name}`, montant:m, note:$("d-note").value.trim() });
+  $("d-name").value = $("d-amount").value = $("d-note").value = "";
+}
+function openDebts() {
+  const paid = new Set(state.transactions.filter(t => String(t.categorie).startsWith("Remboursé|")).map(t => String(t.categorie).split("|")[2]));
+  return state.transactions.filter(t => isDebt(t) && !paid.has(String(t.id)));
+}
+function settle(id) {
+  const t = state.transactions.find(x => String(x.id) === String(id)); if (!t) return;
+  const [kind, name] = t.categorie.split("|");
+  if (!confirm(kind==="Prêt" ? `${name} vous a remboursé ${Number(t.montant).toFixed(2)} ${DEVISE} ?` : `Vous avez remboursé ${Number(t.montant).toFixed(2)} ${DEVISE} à ${name} ?`)) return;
+  // On me doit (Prêt) → l'argent ENTRE ; Je dois (Emprunt) → l'argent SORT
+  send({ action:"add", id:uid(), date:ymd(), type: kind==="Prêt" ? "revenu" : "depense", categorie:`Remboursé|${name}|${t.id}`, montant:t.montant, note:t.note || "" });
+}
+
+/* ---------- NAVIGATION ---------- */
+function switchMain(n, btn) {
+  btn.parentElement.querySelectorAll(".tab").forEach(t => t.classList.remove("active")); btn.classList.add("active");
+  $("main-mov").classList.toggle("hidden", n !== "mov"); $("main-debts").classList.toggle("hidden", n !== "debts");
+}
+function switchView(v, btn) {
+  btn.parentElement.querySelectorAll(".tab").forEach(t => t.classList.remove("active")); btn.classList.add("active");
+  view = v; renderAll();
+}
+function shift(d) { off[view] = Math.min(0, off[view] + d); renderAll(); }
+
+/* ---------- COMPTEUR DE CASH ---------- */
+function initCashCounterGrid() {
+  $("denom-grid").innerHTML = DENOMS.map((d,i) => `<div class="denom-item"><span class="denom-label">${d.label}</span><div class="denom-ctrl">
+    <button class="denom-btn" onclick="stepDenom(${i},-1)">-</button>
+    <input type="number" min="0" inputmode="numeric" id="denom-${i}" class="denom-qty" value="0" oninput="updateCashCount()" />
+    <button class="denom-btn" onclick="stepDenom(${i},1)">+</button></div></div>`).join("");
+}
+function stepDenom(i, d) { const el = $("denom-"+i); el.value = Math.max(0, (parseInt(el.value,10)||0) + d); updateCashCount(); }
+function openCashCounter() { $("cash-modal").classList.remove("hidden"); updateCashCount(); }
+function closeCashCounter() { $("cash-modal").classList.add("hidden"); }
+function resetCashCounter() { DENOMS.forEach((_,i) => $("denom-"+i).value = 0); $("extra-cash").value = ""; updateCashCount(); }
+function getCountedTotal() {
+  let s = 0; DENOMS.forEach((d,i) => s += (parseInt($("denom-"+i).value,10)||0) * d.val);
+  return Math.round((s + (parseFloat($("extra-cash").value)||0)) * 1000) / 1000;
+}
+function updateCashCount() {
+  const real = getCountedTotal(), diff = Math.round((real - currentWalletTotal) * 100) / 100;
+  $("cnt-real").textContent = `${real.toFixed(2)} ${DEVISE}`; $("cnt-app").textContent = `${currentWalletTotal.toFixed(2)} ${DEVISE}`;
+  const el = $("cnt-diff"), b = $("adjust-btn");
+  if (Math.abs(diff) < 0.01) { el.textContent = `Exact ! (0.00 ${DEVISE})`; el.style.color = "var(--green)"; b.disabled = true; b.textContent = "Solde déjà exact"; }
+  else { el.textContent = `${diff>0?"+":""}${diff.toFixed(2)} ${DEVISE}`; el.style.color = diff>0 ? "var(--green)" : "var(--red)"; b.disabled = false; b.textContent = `Ajuster le solde (${diff>0?"+":""}${diff.toFixed(2)} ${DEVISE})`; }
+}
+function applyCashAdjustment() {
+  const real = getCountedTotal(), diff = Math.round((real - currentWalletTotal) * 100) / 100;
+  if (Math.abs(diff) < 0.01) return;
+  send({ action:"add", id:uid(), date:ymd(), type: diff>0 ? "revenu" : "depense", categorie:"Ajustement cash", montant:Math.abs(diff),
+    note:`Comptage réel en poche : ${real.toFixed(2)} ${DEVISE} (solde précédent : ${currentWalletTotal.toFixed(2)} ${DEVISE})` });
+  resetCashCounter(); closeCashCounter();
+}
+function editReserve() {
+  const v = prompt(`Montant à garder en réserve de secours (${DEVISE}) :`, reserve);
+  if (v !== null && !isNaN(v) && Number(v) >= 0) { reserve = Number(v); localStorage.setItem("student_reserve", reserve); renderAll(); }
+}
+function toggleNote(id) { $("note-"+id).classList.toggle("hidden"); }
+
+/* ---------- AFFICHAGE ---------- */
+const MONTHS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function bars(ins, outs, labels, hl) {
+  const max = Math.max(...ins, ...outs, 10);
+  return labels.map((l,i) => `<div class="bar-col"><div class="bar-pair">
+    <div class="bar" style="height:${Math.round(ins[i]/max*90)}px;background:var(--green)"></div>
+    <div class="bar" style="height:${Math.round(outs[i]/max*90)}px;background:var(--red)"></div></div>
+    <div class="bar-lbl" style="${i===hl?"color:var(--accent)":""}">${l}</div></div>`).join("");
+}
+function renderAll() {
+  const now = new Date(), today = ymd(now), curMonth = today.slice(0,7);
+  const all = state.transactions, ex = all.filter(t => !isTr(t));
+  const agg = pred => { let i=0, o=0; ex.forEach(t => { if (pred(dOf(t))) (t.type==="revenu" ? i += +t.montant : o += +t.montant); }); return [i,o]; };
+  const sgn = n => (n>=0?"+":"") + n.toFixed(1);
+
+  // Hero : les prêts/dettes en cours ne comptent pas, seuls les remboursements bougent le solde
+  const total = all.reduce((s,t) => isDebt(t) ? s : s + (t.type==="revenu" ? +t.montant : t.type==="depense" ? -(+t.montant) : 0), 0);
+  currentWalletTotal = total;
+  const avail = total - reserve, [, mOutNow] = agg(d => d.startsWith(curMonth));
+  const avgNow = mOutNow / now.getDate(), autonomy = avgNow > 0 ? Math.floor(Math.max(0, avail) / avgNow) : null;
+  const [tIn, tOut] = agg(d => d === today);
+  $("reserve-lbl").textContent = `${reserve} ${DEVISE}`;
+  $("wallet-avail").textContent = `${avail.toFixed(2)} ${DEVISE}`; $("wallet-avail").style.color = avail <= 0 ? "#f87171" : "#34d399";
+  $("wallet-total").textContent = `${total.toFixed(1)} ${DEVISE}`;
+  $("today-in").textContent = "+" + tIn.toFixed(1); $("today-out").textContent = "-" + tOut.toFixed(1);
+  $("autonomy-txt").textContent = autonomy !== null ? `À votre rythme (${avgNow.toFixed(1)} ${DEVISE}/j), vous tenez ~${autonomy} jour(s)` : "Ajoutez vos premières entrées et dépenses";
+
+  // Période affichée
+  const o = off[view]; $("nav-next").disabled = o >= 0;
+  $("chart-wrap").classList.toggle("hidden", view !== "week" && view !== "year");
+  $("month-cats").innerHTML = ""; $("view-note").textContent = "";
+  let l1, l2, l3;
+  if (view === "day") {
+    const d = new Date(now); d.setDate(d.getDate() + o); const ds = ymd(d), [i,u] = agg(x => x === ds), net = i - u;
+    $("nav-label").textContent = o===0 ? "Aujourd'hui" : o===-1 ? "Hier" : d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+    [l1,l2,l3] = ["Entrées jour","Sorties jour","Bilan jour"];
+    $("k1").textContent = "+" + i.toFixed(1); $("k2").textContent = "-" + u.toFixed(1); $("k3").textContent = sgn(net) + " " + DEVISE; $("k3").style.color = net>=0 ? "var(--green)" : "var(--red)";
+    const mk = ds.slice(0,7), [, mo] = agg(x => x.startsWith(mk)), days = mk === curMonth ? now.getDate() : new Date(+mk.slice(0,4), +mk.slice(5), 0).getDate();
+    $("view-note").textContent = `Moyenne de dépense ce mois-là : ${(mo/days).toFixed(1)} ${DEVISE} / jour.`;
+  } else if (view === "week") {
+    const dow = (now.getDay()+6)%7, mon = new Date(now); mon.setDate(now.getDate() - dow + 7*o);
+    const ins = [], outs = [];
+    for (let k=0; k<7; k++) { const d = new Date(mon); d.setDate(mon.getDate()+k); const ds = ymd(d); const [i,u] = agg(x => x === ds); ins.push(i); outs.push(u); }
+    const sun = new Date(mon); sun.setDate(mon.getDate()+6); const si = ins.reduce((a,b)=>a+b,0), so = outs.reduce((a,b)=>a+b,0);
+    $("nav-label").textContent = o===0 ? "Cette semaine" : `${mon.getDate()} ${MONTHS[mon.getMonth()].slice(0,4)}. → ${sun.getDate()} ${MONTHS[sun.getMonth()].slice(0,4)}.`;
+    [l1,l2,l3] = ["Reçu (7j)","Dépensé (7j)","Moy. sortie/j"];
+    $("k1").textContent = "+" + si.toFixed(1); $("k2").textContent = "-" + so.toFixed(1); $("k3").textContent = (so/(o===0 ? dow+1 : 7)).toFixed(1) + " " + DEVISE; $("k3").style.color = "";
+    $("chart").innerHTML = bars(ins, outs, ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"], o===0 ? dow : -1);
+  } else if (view === "month") {
+    const b = new Date(now.getFullYear(), now.getMonth()+o, 1), mk = `${b.getFullYear()}-${pad(b.getMonth()+1)}`;
+    const pb = new Date(b.getFullYear(), b.getMonth()-1, 1), pk = `${pb.getFullYear()}-${pad(pb.getMonth()+1)}`;
+    const [i,u] = agg(x => x.startsWith(mk)), [, pu] = agg(x => x.startsWith(pk));
+    const days = o===0 ? now.getDate() : new Date(b.getFullYear(), b.getMonth()+1, 0).getDate();
+    $("nav-label").textContent = `${MONTHS[b.getMonth()]} ${b.getFullYear()}`;
+    [l1,l2,l3] = ["Reçu mois","Dépensé mois","Moyenne / jour"];
+    $("k1").textContent = "+" + i.toFixed(1); $("k2").textContent = "-" + u.toFixed(1); $("k3").textContent = (u/days).toFixed(1) + " " + DEVISE; $("k3").style.color = "";
+    if (pu > 0) { const dlt = Math.round((u-pu)/pu*100); $("view-note").textContent = `${dlt>=0?"+":""}${dlt}% de dépenses vs ${MONTHS[pb.getMonth()]}`; }
+    const ct = {}; ex.forEach(t => { if (t.type!=="revenu" && dOf(t).startsWith(mk)) ct[t.categorie] = (ct[t.categorie]||0) + +t.montant; });
+    $("month-cats").innerHTML = Object.entries(ct).sort((a,b) => b[1]-a[1]).map(([c,v]) => { const p = u>0 ? Math.round(v/u*100) : 0;
+      return `<div class="cat-row"><div class="cat-head"><span>${esc(c)}</span><strong>${v.toFixed(1)} ${DEVISE} (${p}%)</strong></div><div class="progress-wrap"><div class="progress-fill" style="width:${p}%"></div></div></div>`; }).join("")
+      || "<p style='color:var(--muted);font-size:.85rem;text-align:center'>Aucune dépense ce mois</p>";
+  } else {
+    const y = String(now.getFullYear() + o), ins = Array(12).fill(0), outs = Array(12).fill(0);
+    ex.forEach(t => { const d = dOf(t); if (d.startsWith(y)) { const k = +d.slice(5,7)-1; if (k>=0 && k<12) (t.type==="revenu" ? ins : outs)[k] += +t.montant; } });
+    const si = ins.reduce((a,b)=>a+b,0), so = outs.reduce((a,b)=>a+b,0);
+    $("nav-label").textContent = y; [l1,l2,l3] = ["Total reçu","Total dépensé","Bilan année"];
+    $("k1").textContent = "+" + si.toFixed(0); $("k2").textContent = "-" + so.toFixed(0); $("k3").textContent = (si-so>=0?"+":"") + (si-so).toFixed(0); $("k3").style.color = si-so>=0 ? "var(--green)" : "var(--red)";
+    $("chart").innerHTML = bars(ins, outs, ["J","F","M","A","M","J","J","A","S","O","N","D"], o===0 ? now.getMonth() : -1);
+  }
+  $("k1-l").textContent = l1; $("k2-l").textContent = l2; $("k3-l").textContent = l3;
+
+  // Prêts & dettes
+  const debts = openDebts(), sum = k => debts.filter(t => t.categorie.startsWith(k+"|")).reduce((s,t) => s + +t.montant, 0);
+  $("owed-me").textContent = sum("Prêt").toFixed(2) + " " + DEVISE; $("owed-by").textContent = sum("Emprunt").toFixed(2) + " " + DEVISE;
+  $("debt-count").textContent = debts.length ? `(${debts.length})` : "";
+  $("debt-list").innerHTML = debts.map(t => { const [k,n] = t.categorie.split("|"), lend = k==="Prêt"; return `
+    <div class="tx-wrap"><div class="tx"><div class="tx-left"><strong style="font-size:.9rem">${esc(n)}</strong>
+      <div style="font-size:.75rem;color:var(--muted)">${lend?"vous doit":"vous lui devez"} • ${dOf(t)}${t.note ? " • " + esc(t.note) : ""}</div></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><strong style="color:${lend?"var(--green)":"var(--red)"}">${Number(t.montant).toFixed(2)}</strong>
+      <button class="solde-btn" onclick="settle('${t.id}')">Solder</button><button class="ic" onclick="delTx('${t.id}')">×</button></div></div></div>`; }).join("")
+    || "<p style='color:var(--muted);font-size:.85rem;text-align:center;margin:0'>Aucune dette en cours 🎉</p>";
+
+  // Historique
+  const hist = all.slice().sort((a,b) => dOf(b).localeCompare(dOf(a))).slice(0,25);
+  $("tx-list").innerHTML = hist.map(t => { const n = String(t.note||"").trim(), has = n.length>0, pend = isDebt(t), col = pend ? "var(--muted)" : t.type==="revenu" ? "var(--green)" : "var(--red)"; return `
+    <div class="tx-wrap"><div class="tx"><div class="tx-left"><div class="tx-title-row"><strong style="font-size:.9rem">${esc(catLabel(t.categorie))}</strong>
+      ${has ? `<span class="note-badge" onclick="toggleNote('${t.id}')">📝</span>` : ""}</div>
+      <div style="font-size:.75rem;color:var(--muted)">${dOf(t)}</div></div>
+      <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+        <strong class="${has?"amount-clickable":""}" ${has?`onclick="toggleNote('${t.id}')"`:""} style="font-size:.92rem;color:${col};margin-right:4px">${pend ? "⏳ " : t.type==="revenu" ? "+" : "-"}${Number(t.montant).toFixed(2)}</strong>
+        ${isTr(t) ? "" : `<button class="ic" onclick="openEdit('${t.id}')" title="Modifier">✏️</button>`}<button class="ic" onclick="delTx('${t.id}')">×</button></div></div>
+      ${has ? `<div id="note-${t.id}" class="tx-note-box hidden">${esc(n)}</div>` : ""}</div>`; }).join("")
+    || "<p style='color:var(--muted);font-size:.85rem;text-align:center'>Aucun mouvement enregistré</p>";
+}
+</script>
+</body>
+</html>
