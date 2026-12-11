@@ -86,9 +86,10 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
 <div id="login-view" class="card" style="margin-top:60px;text-align:center">
   <h2 style="margin:0 0 6px">Mon Cash Étudiant</h2>
   <p style="color:var(--muted);font-size:.88rem;margin-bottom:14px">Code d'accès personnel</p>
-  <input type="url" id="api-input" placeholder="URL Apps Script (…/exec)" autocomplete="off" style="width:100%;margin-bottom:8px;font-size:.8rem" />
+  <input type="url" id="api-input" class="hidden" placeholder="URL Apps Script (…/exec)" autocomplete="off" style="width:100%;margin-bottom:8px;font-size:.8rem" />
   <input type="password" id="pin-input" placeholder="Code d'accès" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlock()" style="width:100%;text-align:center;font-size:1.2rem;margin-bottom:12px" />
   <button class="btn-main" onclick="unlock()">Ouvrir</button>
+  <button class="link-btn" id="url-toggle" style="margin-top:12px;font-size:.75rem" onclick="$('api-input').classList.remove('hidden');this.classList.add('hidden')">Changer l'URL du serveur</button>
 </div>
 
 <div id="app-view" class="hidden">
@@ -221,7 +222,10 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
 </div>
 
 <script>
-let API_URL = localStorage.getItem("api_url") || "";   // saisie à la connexion, jamais écrite dans le code
+/* Collez ici votre URL Apps Script (…/exec) pour ne jamais avoir à la saisir.
+   Laissez "" si vous préférez la taper une fois sur chaque appareil (dépôt GitHub public). */
+const URL_PAR_DEFAUT = "";
+let API_URL = localStorage.getItem("api_url") || URL_PAR_DEFAUT;
 const DEVISE = "DT";
 const DENOMS = [["50 DT",50],["20 DT",20],["10 DT",10],["5 DT",5],["2 DT",2],["1 DT",1],["500 m",.5],["200 m",.2],["100 m",.1],["50 m",.05]].map(([label,val])=>({label,val}));
 const CATS = {
@@ -258,6 +262,8 @@ addEventListener("online", flush);
 setInterval(flush, 30000);
 renderCats(); setDebtKind("Prêt"); initCashCounterGrid();
 $("api-input").value = API_URL;
+if (!API_URL) { $("api-input").classList.remove("hidden"); $("url-toggle").classList.add("hidden"); }
+$("pin-input").focus();
 if (token && API_URL) { showApp(); loadData(); }
 
 /* ---------- FILE D'ATTENTE HORS-LIGNE ---------- */
