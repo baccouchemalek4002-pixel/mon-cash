@@ -1,6 +1,6 @@
 // À AJOUTER dans votre projet Apps Script (fichier séparé), puis exécuter UNE fois installerBilan().
 const FEUILLE = "Transactions";   // nom de votre onglet de mouvements
-const RESERVE = 0;                // votre réserve de secours (DT)
+// La réserve de secours est lue depuis l'app (propriété RESERVE), plus besoin de la saisir ici.
 const DEVISE_ = "DT";
 
 function installerBilan() {
@@ -32,7 +32,7 @@ function bilanHebdo() {
     if (d.slice(0, 7) === mois && !rev) mOut += m;
   });
   const top = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
-  const moy = mOut / jour, dispo = total - RESERVE;
+  const moy = mOut / jour, dispo = total - (Number(PropertiesService.getScriptProperties().getProperty("RESERVE")) || 0);
   const autonomie = moy > 0 ? Math.floor(Math.max(0, dispo) / moy) + " jour(s)" : "—";
   const f = n => n.toFixed(2) + " " + DEVISE_;
   MailApp.sendEmail({
