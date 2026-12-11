@@ -500,14 +500,14 @@ const TOUR = [
   { sel:".btn-count", t:"🧮 Compter ton cash", x:"Une fois par semaine, compte tes billets et pièces ici. L'app calcule l'écart avec ton solde et le corrige en un clic." },
   { sel:"#main-mov .type-toggle", t:"➕➖ Dépensé ou reçu ?", x:"Choisis d'abord le sens : rouge pour une dépense, vert pour de l'argent reçu." },
   { sel:"#amount", t:"🔢 Le montant", x:"Tape le montant, ou utilise les boutons +2, +5, +10, +20 juste dessous : ils s'additionnent (+10 puis +5 = 15)." },
-  { sel:"#cats", t:"🏷️ La catégorie", x:"Choisis la catégorie. Pour l'argent reçu, sépare bien Mère et Père : l'app te montrera d'où vient ton argent." },
+  { sel:"#cats", t:"🏷️ La catégorie", x:"Choisis la catégorie qui correspond le mieux. La liste s'adapte selon que tu as choisi Dépensé ou Reçu." },
   { sel:"#save-btn", t:"✅ Valider", x:"Ajoute une note ou change la date si besoin, puis valide. Pas d'internet ? Aucun souci : le mouvement est gardé et envoyé dès le retour du réseau." },
   { sel:"#view-tabs", t:"📅 Changer de période", x:"Bascule entre jour, semaine, mois et année. Les flèches ‹ › permettent ensuite de remonter dans le passé." },
-  { sel:"#month-cats", view:["month",2], t:"🎯 Budgets et sources", x:"En vue Mois : tes dépenses par catégorie et d'où vient ton argent. Touche 🎯 Budgets pour fixer des limites : la barre devient orange à 80 %, rouge au-delà." },
-  { sel:"#tx-list", t:"🧾 Ton historique", x:"✏️ corrige un mouvement, 📝 (ou le montant souligné) affiche la note, × supprime." },
+  { sel:"#month-cats", view:["month",2], t:"🎯 Budgets et sources", x:"En vue Mois, tu retrouves le détail de tes dépenses et de tes entrées. Le bouton 🎯 Budgets permet de fixer une limite par catégorie." },
+  { sel:"#tx-list", t:"🧾 Ton historique", x:"Tes derniers mouvements s'affichent ici. Tu peux les corriger, lire leur note ou les supprimer avec les petits boutons de chaque ligne." },
   { sel:"#main-tabs", t:"🤝 Prêts et dettes", x:"Ce deuxième onglet suit l'argent prêté ou emprunté à tes amis." },
   { sel:"#main-debts .card:nth-of-type(2)", tab:1, t:"📝 Noter un prêt ou une dette", x:"« On me doit » si tu as prêté, « Je dois » si tu as emprunté. Rien ne bouge dans ta poche tant que ce n'est pas remboursé." },
-  { sel:"#debt-list", tab:1, t:"✔️ Solder", x:"Quand l'argent est rendu, touche Solder : le montant entre ou sort de ta poche à ce moment-là." },
+  { sel:"#debt-list", tab:1, t:"✔️ Solder", x:"Tes prêts et dettes en cours s'affichent ici. Quand l'argent est rendu, solde-les : c'est à ce moment-là que ta poche est mise à jour." },
   { sel:"#btn-lock", t:"🔒 Verrouiller", x:"Tu prêtes ton téléphone ? Touche le cadenas : il faudra ton code pour rouvrir. Et « ❓ Guide » relance ce tutoriel quand tu veux." },
 ];
 let tourI = 0;
