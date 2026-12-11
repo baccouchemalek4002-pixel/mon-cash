@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
 <meta name="theme-color" content="#0f172a" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -53,7 +54,7 @@ body{margin:0;background:var(--bg);color:var(--text);padding:14px;max-width:520p
 .cat-btn{padding:9px 4px;border:1px solid var(--border);background:#f8fafc;border-radius:9px;font-size:.8rem;font-weight:600;cursor:pointer;color:var(--text)}
 .cat-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
 .row{display:flex;gap:8px;margin-bottom:10px}
-input[type=text],input[type=date],input[type=password],input[type=number],select{padding:10px;border:1px solid var(--border);border-radius:10px;font-size:.9rem;background:#fff}
+input[type=text],input[type=url],input[type=date],input[type=password],input[type=number],select{padding:10px;border:1px solid var(--border);border-radius:10px;font-size:.9rem;background:#fff}
 .row input[type=text]{width:100%}
 .btn-main{width:100%;padding:13px;background:var(--primary);color:#fff;border:none;border-radius:12px;font-size:.98rem;font-weight:700;cursor:pointer}
 .btn-main:disabled{opacity:.5}
@@ -85,14 +86,15 @@ input[type=text],input[type=date],input[type=password],input[type=number],select
 <div id="login-view" class="card" style="margin-top:60px;text-align:center">
   <h2 style="margin:0 0 6px">Mon Cash Étudiant</h2>
   <p style="color:var(--muted);font-size:.88rem;margin-bottom:14px">Code d'accès personnel</p>
-  <input type="password" id="pin-input" inputmode="numeric" placeholder="••••" style="width:100%;text-align:center;font-size:1.3rem;margin-bottom:12px" />
+  <input type="url" id="api-input" placeholder="URL Apps Script (…/exec)" autocomplete="off" style="width:100%;margin-bottom:8px;font-size:.8rem" />
+  <input type="password" id="pin-input" placeholder="Code d'accès" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlock()" style="width:100%;text-align:center;font-size:1.2rem;margin-bottom:12px" />
   <button class="btn-main" onclick="unlock()">Ouvrir</button>
 </div>
 
 <div id="app-view" class="hidden">
   <div class="top-bar">
     <span id="sync-status">À jour</span>
-    <button class="link-btn" onclick="editReserve()">Réserve secours : <span id="reserve-lbl">0</span></button>
+    <span><button class="link-btn" onclick="editReserve()">Réserve : <span id="reserve-lbl">0</span></button> · <button class="link-btn" onclick="logout()">🔒 Verrouiller</button></span>
   </div>
 
   <div class="card hero">
@@ -219,7 +221,7 @@ input[type=text],input[type=date],input[type=password],input[type=number],select
 </div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbyqiXw7ib9eM6bM0c93yk2g2wSyUOxC2WK6l-i5Pgcvy44-rP3jcnpWToc5OZawoZY71g/exec";
+let API_URL = localStorage.getItem("api_url") || "";   // saisie à la connexion, jamais écrite dans le code
 const DEVISE = "DT";
 const DENOMS = [["50 DT",50],["20 DT",20],["10 DT",10],["5 DT",5],["2 DT",2],["1 DT",1],["500 m",.5],["200 m",.2],["100 m",.1],["50 m",.05]].map(([label,val])=>({label,val}));
 const CATS = {
@@ -234,7 +236,8 @@ const isDebt = t => /^(Prêt|Emprunt)\|/.test(t.categorie);
 const catLabel = c => { const p = String(c).split("|");
   return p[0]==="Prêt" ? `Prêt à ${p[1]}` : p[0]==="Emprunt" ? `Emprunt à ${p[1]}` : p[0]==="Remboursé" ? `Remboursement · ${p[1]}` : c; };
 
-let pin = localStorage.getItem("budget_pin") || "";
+let token = localStorage.getItem("cash_token") || "";   // jeton de session : le code n'est jamais stocké
+localStorage.removeItem("budget_pin");
 let reserve = Number(localStorage.getItem("student_reserve")) || 0;
 let txType = "depense", selectedCat = CATS.depense[0], debtKind = "Prêt";
 let state = JSON.parse(localStorage.getItem("cash_cache") || '{"transactions":[]}');
@@ -247,13 +250,15 @@ const ymd = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d
 const esc = s => String(s||"").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const uid = () => Date.now().toString() + Math.floor(Math.random()*90+10);
 const dOf = t => String(t.date).slice(0,10);
+const sid = v => String(v).replace(/[^\w-]/g,"");   // id sûrs dans le HTML
 
 $("date").value = ymd();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 addEventListener("online", flush);
 setInterval(flush, 30000);
 renderCats(); setDebtKind("Prêt"); initCashCounterGrid();
-if (pin) { $("pin-input").value = pin; unlock(); }
+$("api-input").value = API_URL;
+if (token && API_URL) { showApp(); loadData(); }
 
 /* ---------- FILE D'ATTENTE HORS-LIGNE ---------- */
 function saveLocal() {
@@ -268,50 +273,64 @@ function applyOp(op) {   // applique une opération au state local
   const L = state.transactions;
   if (op.action === "delete") state.transactions = L.filter(t => String(t.id) !== String(op.id));
   else if (op.action === "add" && !L.some(t => String(t.id) === String(op.id))) {
-    const { action, pin:_p, ...tx } = op; L.unshift(tx);
+    const { action, token:_t, ...tx } = op; L.unshift(tx);
   }
 }
 function send(...ops) { ops.forEach(op => { applyOp(op); queue.push(op); }); saveLocal(); renderAll(); flush(); }
+async function api(body) {
+  const res = await fetch(API_URL, { method:"POST", body: JSON.stringify(body) });
+  const data = await res.json();
+  if (data.error === "auth") { logout(true); throw new Error("auth"); }
+  return data;
+}
 async function flush() {
-  if (flushing || !queue.length || !pin) return;
+  if (flushing || !queue.length || !token || !API_URL) return;
   flushing = true;
   try {
     while (queue.length) {
-      const res = await fetch(API_URL, { method:"POST", body: JSON.stringify({ ...queue[0], pin }) });
-      if (res.type !== "opaque" && !res.ok) throw new Error("http " + res.status);
+      const d = await api({ ...queue[0], token });
       queue.shift(); saveLocal();
+      if (d.error) syncLabel("⚠️ Mouvement refusé : " + d.error);
     }
-  } catch (e) { syncLabel(`📴 Hors-ligne • ${queue.length} en attente`); }
+  } catch (e) { if (token) syncLabel(`📴 Hors-ligne • ${queue.length} en attente`); }
   flushing = false;
 }
 
 /* ---------- DONNÉES ---------- */
 async function unlock() {
-  pin = $("pin-input").value.trim();
-  if (!pin) return;
-  const ok = await loadData();
-  if (ok) {
-    localStorage.setItem("budget_pin", pin);
-    $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden");
-  }
+  const url = $("api-input").value.trim(), code = $("pin-input").value;
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) return alert("URL invalide : elle doit commencer par https://script.google.com et finir par /exec");
+  if (!code) return;
+  try {
+    const d = await fetch(url, { method:"POST", body: JSON.stringify({ action:"login", pin:code }) }).then(r => r.json());
+    if (d.error) return alert(d.error);
+    API_URL = url; token = d.token;
+    localStorage.setItem("api_url", API_URL); localStorage.setItem("cash_token", token);
+    $("pin-input").value = "";
+    showApp(); loadData();
+  } catch (e) { alert("Connexion impossible (vérifiez internet et l'URL)"); }
+}
+function showApp() { $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden"); renderAll(); }
+function logout(expired) {
+  if (expired !== true && !confirm("Verrouiller l'app ? Il faudra ressaisir le code.")) return;
+  if (expired !== true && token) fetch(API_URL, { method:"POST", body: JSON.stringify({ action:"logout", token }) }).catch(()=>{});
+  token = ""; localStorage.removeItem("cash_token");
+  state = { transactions:[] }; localStorage.removeItem("cash_cache");   // les mouvements non envoyés restent en file
+  $("app-view").classList.add("hidden"); $("login-view").classList.remove("hidden");
+  if (expired === true) alert("Session expirée : entrez à nouveau votre code.");
 }
 async function loadData() {
+  if (!token) return;
   await flush();
   try {
     syncLabel("Synchronisation...");
-    const res = await fetch(`${API_URL}?pin=${encodeURIComponent(pin)}`);
-    const data = await res.json();
-    if (data.error) { alert(data.error); localStorage.removeItem("budget_pin"); return false; }
-    state = data;
+    const data = await api({ action:"list", token });
+    if (data.error) throw new Error(data.error);
+    state = { transactions: (data.transactions || []).map(t => ({ ...t, id: sid(t.id) })) };
     queue.forEach(applyOp);          // rejoue ce qui n'est pas encore envoyé
     saveLocal(); renderAll();
-    return true;
   } catch (e) {
-    if (pin === localStorage.getItem("budget_pin") && state.transactions) {   // mode hors-ligne
-      renderAll(); syncLabel(`📴 Hors-ligne${queue.length ? " • " + queue.length + " en attente" : ""}`);
-      return true;
-    }
-    alert("Erreur de connexion au Google Sheet"); return false;
+    if (token) { renderAll(); syncLabel(`📴 Hors-ligne${queue.length ? " • " + queue.length + " en attente" : ""}`); }
   }
 }
 
