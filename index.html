@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <title>Mon Cash Étudiant</title>
 <style>
-:root{--bg:#f3f5f8;--card:#fff;--text:#0f172a;--muted:#64748b;--primary:#0f172a;--accent:#2563eb;--green:#059669;--red:#dc2626;--border:#e2e8f0}
+:root{--bg:#f3f5f8;--card:#fff;--text:#0f172a;--muted:#64748b;--primary:#0f172a;--accent:#2563eb;--green:#059669;--red:#dc2626;--orange:#d97706;--border:#e2e8f0}
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{margin:0;background:var(--bg);color:var(--text);padding:14px;max-width:520px;margin-inline:auto;padding-bottom:40px}
 .card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
@@ -78,6 +78,9 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
 .count-summary{background:#f8fafc;border-radius:12px;padding:12px;margin-bottom:12px}
 .count-line{display:flex;justify-content:space-between;font-size:.88rem;margin-bottom:6px}
 .count-line:last-child{margin:0;padding-top:6px;border-top:1px solid var(--border);font-weight:700}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.88rem}
+.cat-sub{font-size:.72rem;color:var(--muted);margin-top:2px}
+.empty{color:var(--muted);font-size:.85rem;text-align:center}
 .hidden{display:none!important}
 </style>
 </head>
@@ -209,6 +212,16 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
   </div>
 </div>
 
+<!-- MODAL BUDGETS -->
+<div id="budget-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeBudgets()">
+  <div class="modal-sheet">
+    <div class="modal-head"><strong>🎯 Budgets mensuels</strong><span style="font-size:.75rem;color:var(--muted)">vide = pas de limite</span></div>
+    <div id="budget-form"></div>
+    <button class="btn-main" onclick="saveBudgets()">Enregistrer</button>
+    <button class="btn-secondary" onclick="closeBudgets()">Annuler</button>
+  </div>
+</div>
+
 <!-- MODAL MODIFIER -->
 <div id="edit-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeEdit()">
   <div class="modal-sheet">
@@ -230,7 +243,7 @@ const DEVISE = "DT";
 const DENOMS = [["50 DT",50],["20 DT",20],["10 DT",10],["5 DT",5],["2 DT",2],["1 DT",1],["500 m",.5],["200 m",.2],["100 m",.1],["50 m",.05]].map(([label,val])=>({label,val}));
 const CATS = {
   depense:["Repas / Café","Transport","Fac / Cours","Courses","Sortie / Amis","Autre"],
-  revenu:["Parents / Famille","Petit boulot","Bourse","Remboursement","Cadeau","Autre entrée"]
+  revenu:["Mère","Père","Famille","Petit boulot","Bourse","Remboursement","Cadeau","Autre entrée"]
 };
 /* Prêts/dettes : "Prêt|Nom" et "Emprunt|Nom" ne touchent JAMAIS le solde (quel que soit leur type).
    Seul le remboursement "Remboursé|Nom|idOrigine" fait bouger l'argent de poche.
@@ -243,6 +256,7 @@ const catLabel = c => { const p = String(c).split("|");
 let token = localStorage.getItem("cash_token") || "";   // jeton de session : le code n'est jamais stocké
 localStorage.removeItem("budget_pin");
 let reserve = Number(localStorage.getItem("student_reserve")) || 0;
+let budgets = JSON.parse(localStorage.getItem("cash_budgets") || "{}");
 let txType = "depense", selectedCat = CATS.depense[0], debtKind = "Prêt";
 let state = JSON.parse(localStorage.getItem("cash_cache") || '{"transactions":[]}');
 let queue = JSON.parse(localStorage.getItem("cash_queue") || "[]");
@@ -276,6 +290,7 @@ function syncLabel(extra) {
   $("sync-status").textContent = extra || (queue.length ? `⏳ ${queue.length} en attente d'envoi` : "À jour • " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
 }
 function applyOp(op) {   // applique une opération au state local
+  if (op.action === "setBudgets") { budgets = op.valeurs || {}; localStorage.setItem("cash_budgets", JSON.stringify(budgets)); return; }
   if (op.action === "setReserve") { reserve = Number(op.valeur) || 0; localStorage.setItem("student_reserve", reserve); return; }
   const L = state.transactions;
   if (op.action === "delete") state.transactions = L.filter(t => String(t.id) !== String(op.id));
@@ -335,7 +350,8 @@ async function loadData() {
     if (data.error) throw new Error(data.error);
     state = { transactions: (data.transactions || []).map(t => ({ ...t, id: sid(t.id) })) };
     if (typeof data.reserve === "number") { reserve = data.reserve; localStorage.setItem("student_reserve", reserve); }
-    else if (data.reserve === null && reserve > 0) send({ action:"setReserve", valeur:reserve });   // 1re synchro : on envoie la réserve de cet appareil
+    if (data.budgets && typeof data.budgets === "object") { budgets = data.budgets; localStorage.setItem("cash_budgets", JSON.stringify(budgets)); }
+    if (data.reserve === null && reserve > 0) send({ action:"setReserve", valeur:reserve });   // 1re synchro : on envoie la réserve de cet appareil
     queue.forEach(applyOp);          // rejoue ce qui n'est pas encore envoyé
     saveLocal(); renderAll();
   } catch (e) {
@@ -359,8 +375,10 @@ function addQuick(v) { $("amount").value = (Number($("amount").value)||0) + v; }
 function addTx() {
   const amount = parseFloat($("amount").value);
   if (!amount || amount <= 0) return alert("Entrez un montant");
-  send({ action:"add", id:uid(), date:$("date").value || ymd(), type:txType, categorie:selectedCat, montant:amount, note:$("note").value.trim() });
+  const date = $("date").value || ymd();
+  send({ action:"add", id:uid(), date, type:txType, categorie:selectedCat, montant:amount, note:$("note").value.trim() });
   $("amount").value = ""; $("note").value = "";
+  if (txType === "depense") checkBudget(selectedCat, date, amount);
 }
 function delTx(id) {
   if (!confirm("Supprimer ce mouvement ?")) return;
@@ -457,6 +475,45 @@ function editReserve() {
   const v = prompt(`Montant à garder en réserve de secours (${DEVISE}) :`, reserve);
   if (v !== null && v.trim() !== "" && !isNaN(v) && Number(v) >= 0) send({ action:"setReserve", valeur:Number(v) });
 }
+/* ---------- BUDGETS ---------- */
+function spentByCat(mk, type) {
+  const ct = {}; state.transactions.forEach(t => { if (!isTr(t) && t.type === type && dOf(t).startsWith(mk)) ct[t.categorie] = (ct[t.categorie]||0) + +t.montant; });
+  return ct;
+}
+const budgetColor = r => r >= 1 ? "var(--red)" : r >= .8 ? "var(--orange)" : "var(--green)";
+function checkBudget(cat, date, amount) {
+  const b = budgets[cat]; if (!(b > 0)) return;
+  const v = spentByCat(date.slice(0,7), "depense")[cat] || 0, avant = (v - amount) / b, r = v / b;
+  if (r >= 1) alert(`⚠️ Budget « ${cat} » dépassé : ${v.toFixed(1)} / ${b} ${DEVISE} ce mois-ci`);
+  else if (r >= .8 && avant < .8) alert(`Attention : ${Math.round(r*100)} % du budget « ${cat} » utilisé (reste ${(b-v).toFixed(1)} ${DEVISE})`);
+}
+function openBudgets() {
+  $("budget-form").innerHTML = CATS.depense.map((c,i) => `<div class="row" style="align-items:center"><span style="flex:1;font-size:.88rem">${esc(c)}</span>
+    <input type="number" id="bud-${i}" inputmode="decimal" min="0" step="5" placeholder="—" value="${budgets[c] || ""}" style="width:110px" /></div>`).join("");
+  $("budget-modal").classList.remove("hidden");
+}
+function closeBudgets() { $("budget-modal").classList.add("hidden"); }
+function saveBudgets() {
+  const v = {}; CATS.depense.forEach((c,i) => { const n = parseFloat($("bud-"+i).value); if (n > 0) v[c] = Math.round(n*100)/100; });
+  send({ action:"setBudgets", valeurs:v }); closeBudgets();
+}
+function monthBreakdown(mk, totIn, totOut) {
+  const out = spentByCat(mk, "depense"), inc = spentByCat(mk, "revenu");
+  const cats = [...new Set([...Object.keys(budgets).filter(c => budgets[c] > 0), ...Object.keys(out)])].sort((a,b) => (out[b]||0) - (out[a]||0));
+  let h = `<div class="sec-head"><strong>Dépenses par catégorie</strong><button class="link-btn" onclick="openBudgets()">🎯 Budgets</button></div>`;
+  h += cats.map(c => { const v = out[c] || 0, b = budgets[c] || 0;
+    if (b > 0) { const r = v / b, col = budgetColor(r);
+      return `<div class="cat-row"><div class="cat-head"><span>${esc(c)}</span><strong style="color:${col}">${v.toFixed(1)} / ${b} ${DEVISE}${r>=1?" ⚠️":""}</strong></div>
+        <div class="progress-wrap"><div class="progress-fill" style="width:${Math.min(100, Math.round(r*100))}%;background:${col}"></div></div>
+        <div class="cat-sub">${r >= 1 ? `Dépassé de ${(v-b).toFixed(1)} ${DEVISE}` : `Reste ${(b-v).toFixed(1)} ${DEVISE}`}</div></div>`; }
+    const p = totOut > 0 ? Math.round(v/totOut*100) : 0;
+    return `<div class="cat-row"><div class="cat-head"><span>${esc(c)}</span><strong>${v.toFixed(1)} ${DEVISE} (${p}%)</strong></div><div class="progress-wrap"><div class="progress-fill" style="width:${p}%"></div></div></div>`;
+  }).join("") || "<p class='empty'>Aucune dépense ce mois</p>";
+  const src = Object.entries(inc).sort((a,b) => b[1]-a[1]);
+  if (src.length) h += `<div class="sec-head" style="margin-top:16px"><strong>D'où vient l'argent</strong></div>` + src.map(([c,v]) => { const p = totIn > 0 ? Math.round(v/totIn*100) : 0;
+    return `<div class="cat-row"><div class="cat-head"><span>${esc(c)}</span><strong style="color:var(--green)">+${v.toFixed(1)} ${DEVISE} (${p}%)</strong></div><div class="progress-wrap"><div class="progress-fill" style="width:${p}%;background:var(--green)"></div></div></div>`; }).join("");
+  return h;
+}
 function toggleNote(id) { $("note-"+id).classList.toggle("hidden"); }
 
 /* ---------- AFFICHAGE ---------- */
@@ -516,10 +573,7 @@ function renderAll() {
     [l1,l2,l3] = ["Reçu mois","Dépensé mois","Moyenne / jour"];
     $("k1").textContent = "+" + i.toFixed(1); $("k2").textContent = "-" + u.toFixed(1); $("k3").textContent = (u/days).toFixed(1) + " " + DEVISE; $("k3").style.color = "";
     if (pu > 0) { const dlt = Math.round((u-pu)/pu*100); $("view-note").textContent = `${dlt>=0?"+":""}${dlt}% de dépenses vs ${MONTHS[pb.getMonth()]}`; }
-    const ct = {}; ex.forEach(t => { if (t.type!=="revenu" && dOf(t).startsWith(mk)) ct[t.categorie] = (ct[t.categorie]||0) + +t.montant; });
-    $("month-cats").innerHTML = Object.entries(ct).sort((a,b) => b[1]-a[1]).map(([c,v]) => { const p = u>0 ? Math.round(v/u*100) : 0;
-      return `<div class="cat-row"><div class="cat-head"><span>${esc(c)}</span><strong>${v.toFixed(1)} ${DEVISE} (${p}%)</strong></div><div class="progress-wrap"><div class="progress-fill" style="width:${p}%"></div></div></div>`; }).join("")
-      || "<p style='color:var(--muted);font-size:.85rem;text-align:center'>Aucune dépense ce mois</p>";
+    $("month-cats").innerHTML = monthBreakdown(mk, i, u);
   } else {
     const y = String(now.getFullYear() + o), ins = Array(12).fill(0), outs = Array(12).fill(0);
     ex.forEach(t => { const d = dOf(t); if (d.startsWith(y)) { const k = +d.slice(5,7)-1; if (k>=0 && k<12) (t.type==="revenu" ? ins : outs)[k] += +t.montant; } });
