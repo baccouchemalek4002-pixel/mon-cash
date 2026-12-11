@@ -20,7 +20,7 @@ function bilanHebdo() {
   const debut = iso(lundi), jour = now.getDate();
   const transfert = c => /^(Prêt|Emprunt|Remboursé)\|/.test(c);
   const detteEnCours = c => /^(Prêt|Emprunt)\|/.test(c);   // ne touche jamais le solde
-  let total = 0, wIn = 0, wOut = 0, mOut = 0; const cats = {};
+  let total = 0, wIn = 0, wOut = 0, mOut = 0; const cats = {}, wSrc = {}, mCats = {};
   v.slice(1).forEach(r => {
     const d = iso(r[ix("date")]), m = nombre(r[ix("montant")]), ty = r[ix("type")], rev = ty === "revenu", c = String(r[ix("categorie")]);
     // Solde : tout sauf les prêts/dettes en cours (seul le remboursement fait bouger l'argent)
@@ -28,20 +28,24 @@ function bilanHebdo() {
     // Statistiques : sans prêts, dettes ni remboursements
     if (transfert(c)) return;
     if (ty !== "revenu" && ty !== "depense") return;
-    if (d >= debut && d <= today) { if (rev) wIn += m; else { wOut += m; cats[c] = (cats[c] || 0) + m; } }
-    if (d.slice(0, 7) === mois && !rev) mOut += m;
+    if (d >= debut && d <= today) { if (rev) { wIn += m; wSrc[c] = (wSrc[c] || 0) + m; } else { wOut += m; cats[c] = (cats[c] || 0) + m; } }
+    if (d.slice(0, 7) === mois && !rev) { mOut += m; mCats[c] = (mCats[c] || 0) + m; }
   });
   const top = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
   const moy = mOut / jour, dispo = total - (Number(PropertiesService.getScriptProperties().getProperty("RESERVE")) || 0);
   const autonomie = moy > 0 ? Math.floor(Math.max(0, dispo) / moy) + " jour(s)" : "—";
   const f = n => n.toFixed(2) + " " + DEVISE_;
+  const sources = Object.entries(wSrc).sort((a, b) => b[1] - a[1]).map(([c, x]) => c + " " + f(x)).join(", ");
+  const budgets = JSON.parse(PropertiesService.getScriptProperties().getProperty("BUDGETS") || "{}");
+  const lignesBudget = Object.keys(budgets).map(c => { const s = mCats[c] || 0, b = budgets[c];
+    return `<li>${c} : <b>${f(s)}</b> / ${f(b)}${s >= b ? " ⚠️ dépassé" : s >= 0.8 * b ? " (attention, plus de 80 %)" : ""}</li>`; }).join("");
   MailApp.sendEmail({
     to: Session.getEffectiveUser().getEmail(),
     subject: "Bilan de la semaine — Mon Cash Étudiant",
     htmlBody: `<h3>Bilan de la semaine</h3><ul>
-      <li>Reçu : <b>${f(wIn)}</b></li><li>Dépensé : <b>${f(wOut)}</b></li>
+      <li>Reçu : <b>${f(wIn)}</b>${sources ? " (" + sources + ")" : ""}</li><li>Dépensé : <b>${f(wOut)}</b></li>
       <li>Catégorie n°1 : <b>${top ? top[0] + " (" + f(top[1]) + ")" : "—"}</b></li>
       <li>Disponible (hors réserve) : <b>${f(dispo)}</b></li>
-      <li>Autonomie estimée : <b>${autonomie}</b> (à ${f(moy)}/jour ce mois-ci)</li></ul>`
+      <li>Autonomie estimée : <b>${autonomie}</b> (à ${f(moy)}/jour ce mois-ci)</li></ul>${lignesBudget ? "<h4>Budgets du mois</h4><ul>" + lignesBudget + "</ul>" : ""}`
   });
 }
