@@ -81,6 +81,14 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
 .sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.88rem}
 .cat-sub{font-size:.72rem;color:var(--muted);margin-top:2px}
 .empty{color:var(--muted);font-size:.85rem;text-align:center}
+/* Guide interactif */
+.tour-block{position:fixed;inset:0;z-index:200}
+.tour-spot{position:fixed;z-index:201;border-radius:14px;box-shadow:0 0 0 9999px rgba(15,23,42,.72);outline:2px solid #34d399;transition:all .35s ease;pointer-events:none}
+.tour-tip{position:fixed;z-index:202;background:#fff;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);width:min(340px,calc(100vw - 24px));transition:top .35s ease,left .35s ease}
+.tour-tip h4{margin:2px 0 6px;font-size:1rem}.tour-tip p{margin:0 0 12px;font-size:.86rem;color:#334155;line-height:1.45}
+.tour-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tour-dots{display:flex;gap:3px;flex-wrap:wrap}.tour-dots i{width:5px;height:5px;border-radius:99px;background:#cbd5e1;transition:width .3s}.tour-dots i.on{background:var(--accent);width:12px}
+.tour-btn{border:none;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;font-size:.82rem}
 .hidden{display:none!important}
 </style>
 </head>
@@ -98,7 +106,7 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
 <div id="app-view" class="hidden">
   <div class="top-bar">
     <span id="sync-status">À jour</span>
-    <span><button class="link-btn" onclick="editReserve()">Réserve : <span id="reserve-lbl">0</span></button> · <button class="link-btn" onclick="logout()">🔒 Verrouiller</button></span>
+    <span><button class="link-btn" id="btn-reserve" onclick="editReserve()">Réserve : <span id="reserve-lbl">0</span></button> · <button class="link-btn" id="btn-lock" title="Verrouiller" onclick="logout()">🔒</button> · <button class="link-btn" title="Guide" onclick="tourStart()">❓ Guide</button></span>
   </div>
 
   <div class="card hero">
@@ -113,7 +121,7 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
     </div>
   </div>
 
-  <div class="tabs">
+  <div class="tabs" id="main-tabs">
     <button class="tab active" onclick="switchMain('mov',this)">Mouvements</button>
     <button class="tab" onclick="switchMain('debts',this)">Prêts &amp; dettes <span id="debt-count"></span></button>
   </div>
@@ -138,7 +146,7 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
       <button class="btn-main" id="save-btn" onclick="addTx()">Valider</button>
     </div>
 
-    <div class="tabs" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tabs" id="view-tabs" style="grid-template-columns:repeat(4,1fr)">
       <button class="tab active" onclick="switchView('day',this)">Jour</button>
       <button class="tab" onclick="switchView('week',this)">Semaine</button>
       <button class="tab" onclick="switchView('month',this)">Mois</button>
@@ -209,6 +217,15 @@ input[type=text],input[type=url],input[type=date],input[type=password],input[typ
     </div>
     <button class="btn-main" id="adjust-btn" onclick="applyCashAdjustment()">Ajuster mon solde</button>
     <button class="btn-secondary" onclick="closeCashCounter()">Fermer</button>
+  </div>
+</div>
+
+<!-- GUIDE INTERACTIF -->
+<div id="tour" class="hidden"><div class="tour-block"></div><div class="tour-spot" id="tour-spot"></div>
+  <div class="tour-tip" id="tour-tip" role="dialog" aria-live="polite">
+    <div id="tour-count" style="font-size:.72rem;color:var(--muted);font-weight:700"></div><h4 id="tour-title"></h4><p id="tour-text"></p>
+    <div class="tour-foot"><button class="link-btn" onclick="tourEnd()">Passer</button><div class="tour-dots" id="tour-dots"></div>
+      <div style="display:flex;gap:6px"><button class="tour-btn" id="tour-prev" style="background:#e2e8f0" onclick="tourGo(-1)">‹</button><button class="tour-btn" id="tour-next" style="background:var(--primary);color:#fff" onclick="tourGo(1)">Suivant</button></div></div>
   </div>
 </div>
 
@@ -332,7 +349,8 @@ async function unlock() {
     showApp(); loadData();
   } catch (e) { alert("Connexion impossible (vérifiez internet et l'URL)"); }
 }
-function showApp() { $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden"); renderAll(); }
+function showApp() { $("login-view").classList.add("hidden"); $("app-view").classList.remove("hidden"); renderAll();
+  if (!localStorage.getItem("guide_vu")) setTimeout(tourStart, 700); }
 function logout(expired) {
   if (expired !== true && !confirm("Verrouiller l'app ? Il faudra ressaisir le code.")) return;
   if (expired !== true && token) fetch(API_URL, { method:"POST", body: JSON.stringify({ action:"logout", token }) }).catch(()=>{});
@@ -475,6 +493,69 @@ function editReserve() {
   const v = prompt(`Montant à garder en réserve de secours (${DEVISE}) :`, reserve);
   if (v !== null && v.trim() !== "" && !isNaN(v) && Number(v) >= 0) send({ action:"setReserve", valeur:Number(v) });
 }
+/* ---------- GUIDE INTERACTIF ---------- */
+const TOUR = [
+  { sel:".hero", t:"💰 Ton argent disponible", x:"Le grand chiffre, c'est ce que tu peux dépenser : ton solde total moins ta réserve. Juste dessous, l'app estime combien de jours tu tiens à ton rythme actuel." },
+  { sel:"#btn-reserve", t:"🛟 Réserve de secours", x:"Touche ici pour mettre de côté un montant intouchable. Il est retiré du « disponible » et partagé entre ton téléphone et ton PC." },
+  { sel:".btn-count", t:"🧮 Compter ton cash", x:"Une fois par semaine, compte tes billets et pièces ici. L'app calcule l'écart avec ton solde et le corrige en un clic." },
+  { sel:"#main-mov .type-toggle", t:"➕➖ Dépensé ou reçu ?", x:"Choisis d'abord le sens : rouge pour une dépense, vert pour de l'argent reçu." },
+  { sel:"#amount", t:"🔢 Le montant", x:"Tape le montant, ou utilise les boutons +2, +5, +10, +20 juste dessous : ils s'additionnent (+10 puis +5 = 15)." },
+  { sel:"#cats", t:"🏷️ La catégorie", x:"Choisis la catégorie. Pour l'argent reçu, sépare bien Mère et Père : l'app te montrera d'où vient ton argent." },
+  { sel:"#save-btn", t:"✅ Valider", x:"Ajoute une note ou change la date si besoin, puis valide. Pas d'internet ? Aucun souci : le mouvement est gardé et envoyé dès le retour du réseau." },
+  { sel:"#view-tabs", t:"📅 Changer de période", x:"Bascule entre jour, semaine, mois et année. Les flèches ‹ › permettent ensuite de remonter dans le passé." },
+  { sel:"#month-cats", view:["month",2], t:"🎯 Budgets et sources", x:"En vue Mois : tes dépenses par catégorie et d'où vient ton argent. Touche 🎯 Budgets pour fixer des limites : la barre devient orange à 80 %, rouge au-delà." },
+  { sel:"#tx-list", t:"🧾 Ton historique", x:"✏️ corrige un mouvement, 📝 (ou le montant souligné) affiche la note, × supprime." },
+  { sel:"#main-tabs", t:"🤝 Prêts et dettes", x:"Ce deuxième onglet suit l'argent prêté ou emprunté à tes amis." },
+  { sel:"#main-debts .card:nth-of-type(2)", tab:1, t:"📝 Noter un prêt ou une dette", x:"« On me doit » si tu as prêté, « Je dois » si tu as emprunté. Rien ne bouge dans ta poche tant que ce n'est pas remboursé." },
+  { sel:"#debt-list", tab:1, t:"✔️ Solder", x:"Quand l'argent est rendu, touche Solder : le montant entre ou sort de ta poche à ce moment-là." },
+  { sel:"#btn-lock", t:"🔒 Verrouiller", x:"Tu prêtes ton téléphone ? Touche le cadenas : il faudra ton code pour rouvrir. Et « ❓ Guide » relance ce tutoriel quand tu veux." },
+];
+let tourI = 0;
+const mainTab = i => switchMain(i ? "debts" : "mov", document.querySelectorAll("#main-tabs .tab")[i]);
+const viewTab = (v, i) => switchView(v, document.querySelectorAll("#view-tabs .tab")[i]);
+function tourStart() { tourI = 0; $("tour").classList.remove("hidden"); tourShow(1); }
+function tourEnd() {
+  $("tour").classList.add("hidden"); localStorage.setItem("guide_vu", "1");
+  mainTab(0); viewTab("day", 0); scrollTo({ top:0, behavior:"smooth" });
+}
+function tourGo(d) {
+  tourI += d;
+  if (tourI >= TOUR.length) return tourEnd();
+  if (tourI < 0) { tourI = 0; d = 1; }
+  tourShow(d);
+}
+function tourShow(d) {
+  const s = TOUR[tourI];
+  mainTab(s.tab || 0); if (s.view) viewTab(...s.view);
+  const el = document.querySelector(s.sel);
+  if (!el || !el.offsetParent) return tourGo(d);          // élément invisible : on passe
+  el.scrollIntoView({ behavior:"smooth", block:"center" });
+  $("tour-count").textContent = `Étape ${tourI+1} / ${TOUR.length}`;
+  $("tour-title").textContent = s.t; $("tour-text").textContent = s.x;
+  $("tour-dots").innerHTML = TOUR.map((_, i) => `<i class="${i === tourI ? "on" : ""}"></i>`).join("");
+  $("tour-prev").style.visibility = tourI ? "visible" : "hidden";
+  $("tour-next").textContent = tourI === TOUR.length - 1 ? "Terminer ✓" : "Suivant";
+  setTimeout(tourPlace, 380);
+}
+function tourPlace() {
+  if ($("tour").classList.contains("hidden")) return;
+  const el = document.querySelector(TOUR[tourI].sel); if (!el) return;
+  const r = el.getBoundingClientRect(), p = 6, sp = $("tour-spot"), tip = $("tour-tip"), vh = innerHeight;
+  Object.assign(sp.style, { left:(r.left-p)+"px", top:(r.top-p)+"px", width:(r.width+2*p)+"px", height:(r.height+2*p)+"px" });
+  const th = tip.offsetHeight, tw = tip.offsetWidth;
+  let top = r.bottom + 14;
+  if (top + th > vh - 10) top = r.top - th - 14;            // pas la place dessous : au-dessus
+  top = Math.min(Math.max(10, top), vh - th - 10);           // toujours visible à l'écran
+  tip.style.top = top + "px";
+  tip.style.left = Math.min(Math.max(12, r.left + r.width/2 - tw/2), innerWidth - tw - 12) + "px";
+}
+addEventListener("resize", tourPlace);
+addEventListener("scroll", () => requestAnimationFrame(tourPlace), { passive:true });
+document.addEventListener("keydown", e => {
+  if ($("tour").classList.contains("hidden")) return;
+  if (e.key === "ArrowRight" || e.key === "Enter") tourGo(1); else if (e.key === "ArrowLeft") tourGo(-1); else if (e.key === "Escape") tourEnd();
+});
+
 /* ---------- BUDGETS ---------- */
 function spentByCat(mk, type) {
   const ct = {}; state.transactions.forEach(t => { if (!isTr(t) && t.type === type && dOf(t).startsWith(mk)) ct[t.categorie] = (ct[t.categorie]||0) + +t.montant; });
