@@ -10,7 +10,10 @@ function installerBilan() {
 
 function bilanHebdo() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), tz = ss.getSpreadsheetTimeZone();
-  const v = ss.getSheetByName(FEUILLE).getDataRange().getValues(), h = v[0].map(String);
+  const v = ss.getSheetByName(FEUILLE).getDataRange().getValues();
+  const nm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const h = v[0].map(x => { const n = nm(x); return ["id","date","type","categorie","montant","note"].find(k => n === k || n.indexOf(k) === 0) || n; });
+  const nombre = x => typeof x === "number" ? x : Number(String(x).replace(/\s|\u00a0|dt|tnd/gi, "").replace(",", ".")) || 0;
   const ix = k => h.indexOf(k), iso = d => d instanceof Date ? Utilities.formatDate(d, tz, "yyyy-MM-dd") : String(d).slice(0, 10);
   const now = new Date(), today = iso(now), mois = today.slice(0, 7);
   const lundi = new Date(now); lundi.setDate(now.getDate() - ((now.getDay() + 6) % 7));
@@ -19,7 +22,7 @@ function bilanHebdo() {
   const detteEnCours = c => /^(Prêt|Emprunt)\|/.test(c);   // ne touche jamais le solde
   let total = 0, wIn = 0, wOut = 0, mOut = 0; const cats = {};
   v.slice(1).forEach(r => {
-    const d = iso(r[ix("date")]), m = Number(r[ix("montant")]) || 0, ty = r[ix("type")], rev = ty === "revenu", c = String(r[ix("categorie")]);
+    const d = iso(r[ix("date")]), m = nombre(r[ix("montant")]), ty = r[ix("type")], rev = ty === "revenu", c = String(r[ix("categorie")]);
     // Solde : tout sauf les prêts/dettes en cours (seul le remboursement fait bouger l'argent)
     if (!detteEnCours(c)) { if (ty === "revenu") total += m; else if (ty === "depense") total -= m; }
     // Statistiques : sans prêts, dettes ni remboursements
