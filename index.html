@@ -276,6 +276,7 @@ function syncLabel(extra) {
   $("sync-status").textContent = extra || (queue.length ? `⏳ ${queue.length} en attente d'envoi` : "À jour • " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
 }
 function applyOp(op) {   // applique une opération au state local
+  if (op.action === "setReserve") { reserve = Number(op.valeur) || 0; localStorage.setItem("student_reserve", reserve); return; }
   const L = state.transactions;
   if (op.action === "delete") state.transactions = L.filter(t => String(t.id) !== String(op.id));
   else if (op.action === "add" && !L.some(t => String(t.id) === String(op.id))) {
@@ -333,6 +334,8 @@ async function loadData() {
     const data = await api({ action:"list", token });
     if (data.error) throw new Error(data.error);
     state = { transactions: (data.transactions || []).map(t => ({ ...t, id: sid(t.id) })) };
+    if (typeof data.reserve === "number") { reserve = data.reserve; localStorage.setItem("student_reserve", reserve); }
+    else if (data.reserve === null && reserve > 0) send({ action:"setReserve", valeur:reserve });   // 1re synchro : on envoie la réserve de cet appareil
     queue.forEach(applyOp);          // rejoue ce qui n'est pas encore envoyé
     saveLocal(); renderAll();
   } catch (e) {
@@ -452,7 +455,7 @@ function applyCashAdjustment() {
 }
 function editReserve() {
   const v = prompt(`Montant à garder en réserve de secours (${DEVISE}) :`, reserve);
-  if (v !== null && !isNaN(v) && Number(v) >= 0) { reserve = Number(v); localStorage.setItem("student_reserve", reserve); renderAll(); }
+  if (v !== null && v.trim() !== "" && !isNaN(v) && Number(v) >= 0) send({ action:"setReserve", valeur:Number(v) });
 }
 function toggleNote(id) { $("note-"+id).classList.toggle("hidden"); }
 
